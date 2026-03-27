@@ -1,0 +1,110 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(COUNSELLOR)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointments Appointment[]
+  notes        SessionNote[]
+
+  @@map("users")
+}
+
+model Client {
+  id             String   @id @default(cuid())
+  firstName      String
+  lastName       String
+  email          String?  @unique
+  phone          String?
+  studentId      String?  @unique
+  department     String?
+  gender         Gender?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  appointments Appointment[]
+  notes        SessionNote[]
+
+  @@map("clients")
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  clientId     String
+  counsellorId String
+  scheduledAt  DateTime
+  duration     Int               @default(60)
+  status       AppointmentStatus @default(SCHEDULED)
+  type         AppointmentType   @default(INDIVIDUAL)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  client      Client      @relation(fields: [clientId], references: [id])
+  counsellor  User        @relation(fields: [counsellorId], references: [id])
+  sessionNote SessionNote?
+
+  @@map("appointments")
+}
+
+model SessionNote {
+  id             String   @id @default(cuid())
+  appointmentId  String   @unique
+  clientId       String
+  counsellorId   String
+  content        String
+  mood           Int?
+  followUpNeeded Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  client      Client      @relation(fields: [clientId], references: [id])
+  counsellor  User        @relation(fields: [counsellorId], references: [id])
+
+  @@map("session_notes")
+}
+
+enum Role {
+  ADMIN
+  COUNSELLOR
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AppointmentType {
+  INDIVIDUAL
+  GROUP
+  CRISIS
+  FOLLOW_UP
+}
